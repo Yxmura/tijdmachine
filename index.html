@@ -26,6 +26,19 @@
       <textarea id="prompt" rows="3" spellcheck="false" placeholder="Typ hier…" aria-label="Begin van de tekst"></textarea>
       <div class="go">
         <button id="generate" type="button">Genereer!</button>
+        <label class="setting" for="maxTokens">
+          <span>Max tokens</span>
+          <span class="select-wrap">
+            <select id="maxTokens">
+              <option value="32">32</option>
+              <option value="64">64</option>
+              <option value="96" selected>96</option>
+              <option value="128">128</option>
+              <option value="192">192</option>
+              <option value="256">256</option>
+            </select>
+          </span>
+        </label>
         <div class="status" id="status" aria-live="polite"></div>
       </div>
       <div class="progress"><div id="barFill"></div></div>

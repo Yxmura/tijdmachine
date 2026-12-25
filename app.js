@@ -6,7 +6,7 @@ const V = 32768;
 const MODEL_BYTES = 292277687;
 const MODEL_PARTS = ['model/part0.bin', 'model/part1.bin', 'model/part2.bin', 'model/part3.bin', 'model/part4.bin', 'model/part5.bin'];
 const MIN_TOKENS = 10;
-const MAX_TOKENS = 96;
+const DEFAULT_MAX_TOKENS = 96;
 const ERAS = [
   [2, '1300–1500', 'Middelnederlands'],
   [3, '1500–1700', 'Vroegnieuwnederlands'],
@@ -164,6 +164,7 @@ async function generate() {
     await loadModel();
     await loadTokenizer();
     const promptText = $('prompt').value.trim();
+    const maxTokens = Math.min(256, Math.max(8, Number($('maxTokens').value) || DEFAULT_MAX_TOKENS));
     const promptIds = [era, ...tokenizer.encode(promptText)];
     const T = promptIds.length;
     $('status').textContent = 'Genereren… 0%';
@@ -181,19 +182,19 @@ async function generate() {
     const seen = promptIds.slice();
     const generated = [];
     $('outputCard').classList.add('show');
-    for (let step = 0; step < MAX_TOKENS; step++) {
+    for (let step = 0; step < maxTokens; step++) {
       const next = sample(logits.subarray(offset, offset + V), seen, 0.75, 0.9, 1.08);
       generated.push(next);
       seen.push(next);
       const text = tokenizer.decode(generated);
       $('output').textContent = displayText(promptText, text);
-      const pct = Math.round(((step + 1) / MAX_TOKENS) * 100);
+      const pct = Math.round(((step + 1) / maxTokens) * 100);
       $('barFill').style.width = `${pct}%`;
       $('status').textContent = `Genereren… ${pct}%`;
       if (next === EOS) break;
       if (generated.length >= MIN_TOKENS && endsSentence(text)) break;
       if (P >= 1023) break;
-      if (generated.length >= MAX_TOKENS) break;
+      if (generated.length >= maxTokens) break;
       await yieldFrame();
       out = await session.run({
         input_ids: new ort.Tensor('int64', BigInt64Array.from([BigInt(next)]), [1, 1]),
