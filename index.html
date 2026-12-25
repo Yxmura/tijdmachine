@@ -3,50 +3,29 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Tijdmachine 195M — era-conditioned Dutch language model in je browser." />
+  <meta name="description" content="Tijdmachine 195M" />
   <title>Tijdmachine 195M</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23181512'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Georgia,serif' font-size='21' fill='%23f2ede3'%3ET%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23c8102e'/%3E%3Ctext x='16' y='24' text-anchor='middle' font-family='Impact,sans-serif' font-size='22' fill='%23ffd400'%3ET%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
-  <main class="page">
-    <header class="masthead">
-      <div class="mark">Tijdmachine <span>195M</span></div>
-      <div class="meta">browser-local · 1300—2026</div>
-    </header>
-
-    <section class="intro">
-      <h1>Schrijf door<br>de eeuwen.</h1>
-      <p>Kies een periode, begin een zin en laat het model verder schrijven. Alles gebeurt lokaal in je browser.</p>
-    </section>
-
-    <section class="composer" aria-label="Invoer">
-      <div class="era-bar" id="eras" role="radiogroup" aria-label="Periode"></div>
-
-      <label class="field-label" for="prompt">Begin van de tekst</label>
-      <textarea id="prompt" rows="2" spellcheck="false" placeholder="De heer van den huize was…"></textarea>
-
-      <div class="composer-foot">
-        <div class="examples" id="examples"></div>
-        <button id="generate" type="button">Genereer <span aria-hidden="true">→</span></button>
+  <main class="stage">
+    <section class="panel">
+      <div class="eras" id="eras" role="radiogroup" aria-label="Periode"></div>
+      <textarea id="prompt" rows="3" spellcheck="false" placeholder="Typ hier…" aria-label="Begin van de tekst"></textarea>
+      <div class="go">
+        <button id="generate" type="button">Genereer!</button>
+        <div class="status" id="status" aria-live="polite"></div>
       </div>
-
       <div class="progress"><div id="barFill"></div></div>
-      <div class="status" id="status">Model laadt bij de eerste klik (~173 MB).</div>
     </section>
 
-    <section class="result" id="outputCard">
-      <div class="result-head">
-        <span id="outputEra"></span>
-        <span id="speed"></span>
-      </div>
+    <section class="panel result" id="outputCard">
       <div class="output" id="output" aria-live="polite"></div>
     </section>
-
-    <footer>
-      <span>Tijdmachine 195M · DITTO checkpoint · int4 ONNX</span>
-      <span>Geen server-side inferentie</span>
-    </footer>
   </main>
   <script type="module" src="./app.js"></script>
 </body>

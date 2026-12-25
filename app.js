@@ -3,8 +3,8 @@ import { TijdTokenizer } from './tokenizer.js';
 
 const EOS = 1;
 const V = 32768;
-const MODEL_BYTES = 172553142;
-const MODEL_PARTS = ['model/part0.bin', 'model/part1.bin', 'model/part2.bin', 'model/part3.bin'];
+const MODEL_BYTES = 253555402;
+const MODEL_PARTS = ['model/part0.bin', 'model/part1.bin', 'model/part2.bin', 'model/part3.bin', 'model/part4.bin', 'model/part5.bin'];
 const ERAS = [
   [2, '1300–1500', 'Middelnederlands'],
   [3, '1500–1700', 'Vroegnieuwnederlands'],
@@ -13,11 +13,6 @@ const ERAS = [
   [6, '1900–1950', '1900–1950'],
   [7, '1950–1990', '1950–1990'],
   [8, '1990–2026', 'Modern Nederlands'],
-];
-const EXAMPLES = [
-  ['1700–1850', 4, 'De heer van den huize was'],
-  ['Middelnederlands', 2, 'In den jare ons Heeren'],
-  ['Modern', 8, 'De meeste mensen'],
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -30,14 +25,13 @@ ort.env.wasm.simd = true;
 let era = 4;
 let tokenizer = null;
 let session = null;
-let provider = '';
 let loading = null;
 let busy = false;
 
 for (const [id, label, title] of ERAS) {
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = 'era-tab' + (id === era ? ' active' : '');
+  b.className = 'era' + (id === era ? ' active' : '');
   b.textContent = label;
   b.title = title;
   b.dataset.era = String(id);
@@ -45,25 +39,13 @@ for (const [id, label, title] of ERAS) {
   b.setAttribute('aria-checked', String(id === era));
   b.onclick = () => {
     era = id;
-    for (const el of document.querySelectorAll('.era-tab')) {
+    for (const el of document.querySelectorAll('.era')) {
       const active = Number(el.dataset.era) === id;
       el.classList.toggle('active', active);
       el.setAttribute('aria-checked', String(active));
     }
   };
   $('eras').appendChild(b);
-}
-
-for (const [label, id, text] of EXAMPLES) {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'example';
-  b.textContent = label;
-  b.onclick = () => {
-    $('prompt').value = text;
-    document.querySelector(`.era-tab[data-era="${id}"]`)?.click();
-  };
-  $('examples').appendChild(b);
 }
 
 async function loadTokenizer() {
@@ -90,11 +72,11 @@ async function loadModel() {
         bytes.set(value, offset);
         offset += value.length;
         $('barFill').style.width = `${Math.min(100, (offset / MODEL_BYTES) * 100).toFixed(1)}%`;
-        $('status').textContent = `Model laden… ${(offset / 1e6).toFixed(0)} / ${(MODEL_BYTES / 1e6).toFixed(0)} MB`;
+        $('status').textContent = `Laden… ${(offset / 1e6).toFixed(0)}/${(MODEL_BYTES / 1e6).toFixed(0)} MB`;
       }
     }
-    if (offset !== MODEL_BYTES) throw new Error('modelbestand onvolledig');
-    $('status').textContent = 'Model starten…';
+    if (offset !== MODEL_BYTES) throw new Error('bestand onvolledig');
+    $('status').textContent = '';
     let eps = ['wasm'];
     if ('gpu' in navigator) {
       try {
@@ -104,19 +86,16 @@ async function loadModel() {
     }
     try {
       session = await ort.InferenceSession.create(bytes, { executionProviders: eps });
-      provider = eps[0];
     } catch (err) {
       session = await ort.InferenceSession.create(bytes, { executionProviders: ['wasm'] });
-      provider = 'wasm';
     }
     $('barFill').style.width = '100%';
-    $('status').textContent = `Model geladen (${provider}).`;
   })();
   try {
     await loading;
   } catch (err) {
     loading = null;
-    $('status').textContent = 'Laden mislukt: ' + err.message;
+    $('status').textContent = err.message;
     throw err;
   }
 }
@@ -158,10 +137,9 @@ async function generate() {
   busy = true;
   const button = $('generate');
   button.disabled = true;
-  $('outputCard').classList.remove('has-output');
+  $('outputCard').classList.remove('show');
   $('output').textContent = '';
-  $('speed').textContent = '';
-  $('outputEra').textContent = ERAS.find((e) => e[0] === era)?.[2] || '';
+  $('status').textContent = '';
   try {
     await loadModel();
     await loadTokenizer();
@@ -180,9 +158,7 @@ async function generate() {
     let offset = (out.logits.dims[1] - 1) * V;
     const seen = promptIds.slice();
     const generated = [];
-    const start = performance.now();
-    $('outputCard').classList.add('has-output');
-    $('status').textContent = 'Bezig…';
+    $('outputCard').classList.add('show');
     for (let step = 0; step < 48; step++) {
       const next = sample(logits.subarray(offset, offset + V), seen, 0.75, 0.9, 1.08);
       generated.push(next);
@@ -199,17 +175,10 @@ async function generate() {
       P = out.present_k.dims[3];
       logits = out.logits.data;
       offset = (out.logits.dims[1] - 1) * V;
-      if (step % 4 === 0) {
-        const sec = (performance.now() - start) / 1000;
-        $('speed').textContent = `${((step + 1) / Math.max(sec, 1e-6)).toFixed(1)} tok/s`;
-      }
     }
-    const sec = (performance.now() - start) / 1000;
-    $('speed').textContent = `${(generated.length / Math.max(sec, 1e-6)).toFixed(1)} tok/s · ${provider}`;
-    $('status').textContent = `Klaar (${provider}).`;
   } catch (err) {
     console.error(err);
-    $('status').textContent = 'Fout: ' + err.message;
+    $('status').textContent = err.message;
   } finally {
     busy = false;
     button.disabled = false;
