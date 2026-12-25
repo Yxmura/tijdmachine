@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Tijdmachine 195M — era-conditioned Dutch language model in je browser." />
+  <title>Tijdmachine 195M</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <span class="eyebrow">Tijdmachine 195M</span>
+      <h1>Schrijf door de eeuwen.</h1>
+      <p class="lede">Een Nederlandse taalmodell dat de toon van zeven eeuwen kent. Kies een periode, begin een zin en laat de machine verder schrijven — volledig in je browser.</p>
+    </header>
+
+    <section class="card">
+      <div class="eras" id="eras" role="radiogroup" aria-label="Periode"></div>
+      <label class="sr-only" for="prompt">Begin van de tekst</label>
+      <textarea id="prompt" rows="3" spellcheck="false" placeholder="De heer van den huize was…"></textarea>
+      <div class="actions">
+        <div class="examples" id="examples"></div>
+        <button id="generate" type="button">Genereer <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="loader">
+        <div class="bar"><div id="barFill"></div></div>
+        <div class="status" id="status">Model laadt (~138 MB) bij de eerste klik.</div>
+      </div>
+    </section>
+
+    <section class="output-card" id="outputCard">
+      <div class="output-meta">
+        <span id="outputEra"></span>
+        <span id="speed"></span>
+      </div>
+      <div class="output" id="output" aria-live="polite"></div>
+    </section>
+
+    <footer>
+      <p>Alles draait lokaal in je browser. Geen server-side inferentie. Model: Tijdmachine 195M · DITTO checkpoint · q4 ONNX.</p>
+    </footer>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
