@@ -41,6 +41,7 @@ for (const [id, label, title] of ERAS) {
   b.setAttribute('aria-checked', String(id === era));
   b.onclick = () => {
     era = id;
+    document.body.dataset.era = String(era);
     for (const el of document.querySelectorAll('.era')) {
       const active = Number(el.dataset.era) === id;
       el.classList.toggle('active', active);
@@ -49,6 +50,7 @@ for (const [id, label, title] of ERAS) {
   };
   $('eras').appendChild(b);
 }
+document.body.dataset.era = String(era);
 
 async function loadTokenizer() {
   if (tokenizer) return;

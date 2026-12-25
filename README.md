@@ -4,7 +4,7 @@ Static client-side demo for [Tijdmachine 195M](https://huggingface.co/yamura4/ti
 
 Live: https://yxmura.github.io/tijdmachine/
 
-- `index.html`, `style.css`, `app.js` — minimal UI with load/generation progress and sentence-boundary stopping
+- `index.html`, `style.css`, `app.js` — minimal UI with era-based themes, load/generation progress and sentence-boundary stopping
 - `coi-serviceworker.js` — enables COOP/COEP headers on GitHub Pages for WASM threads
 - `tokenizer.js`, `tokenizer.json` — byte-level BPE tokenizer
 - `model/part*.bin` — 292.3 MB int8 ONNX model (weight-only MatMulNBits, block-32 symmetric, fp32 embeddings and tied fp32 output head) split into six chunks (<50 MB each)
