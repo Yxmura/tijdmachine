@@ -3,8 +3,10 @@ import { TijdTokenizer } from './tokenizer.js';
 
 const EOS = 1;
 const V = 32768;
-const MODEL_BYTES = 253555402;
+const MODEL_BYTES = 292277687;
 const MODEL_PARTS = ['model/part0.bin', 'model/part1.bin', 'model/part2.bin', 'model/part3.bin', 'model/part4.bin', 'model/part5.bin'];
+const MIN_TOKENS = 10;
+const MAX_TOKENS = 96;
 const ERAS = [
   [2, '1300–1500', 'Middelnederlands'],
   [3, '1500–1700', 'Vroegnieuwnederlands'],
@@ -122,6 +124,31 @@ function sample(logits, seen, temp, topP, repPen) {
   return kept[kept.length - 1][0];
 }
 
+const SENTENCE_END = /(?:\p{L}{2,}|\d{2,})(?:\.{2,}|[.!?…])["'”’)\]]*\s*$/u;
+const ABBREVIATION = /(?:\b(?:dhr|mevr|mr|dr|prof|jhr|bijv|etc|nr|vs|zgn|ca|ongeveer|sint|jan|feb|mrt|apr|jun|jul|aug|sep|okt|nov|dec)\.)$/i;
+
+function endsSentence(text) {
+  const t = text.trimEnd();
+  if (!SENTENCE_END.test(t)) return false;
+  if (ABBREVIATION.test(t)) return false;
+  return true;
+}
+
+function lastSentenceEnd(text) {
+  const re = /(?:\p{L}{2,}|\d{2,})(?:\.{2,}|[.!?…])["'”’)\]]*/gu;
+  let end = -1;
+  for (const m of text.matchAll(re)) end = m.index + m[0].length;
+  return end;
+}
+
+function displayText(promptText, generatedText) {
+  return promptText ? promptText + generatedText : generatedText.replace(/^[\s,.;:!?]+/, '');
+}
+
+function yieldFrame() {
+  return new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+}
+
 async function generate() {
   if (busy) return;
   busy = true;
@@ -130,12 +157,15 @@ async function generate() {
   $('outputCard').classList.remove('show');
   $('output').textContent = '';
   $('status').textContent = '';
+  $('barFill').style.width = '0%';
   try {
     await loadModel();
     await loadTokenizer();
     const promptText = $('prompt').value.trim();
     const promptIds = [era, ...tokenizer.encode(promptText)];
     const T = promptIds.length;
+    $('status').textContent = 'Genereren… 0%';
+    await yieldFrame();
     let out = await session.run({
       input_ids: new ort.Tensor('int64', BigInt64Array.from(promptIds.map(BigInt)), [1, T]),
       position_ids: new ort.Tensor('int64', BigInt64Array.from(Array.from({ length: T }, (_, i) => BigInt(i))), [1, T]),
@@ -149,12 +179,20 @@ async function generate() {
     const seen = promptIds.slice();
     const generated = [];
     $('outputCard').classList.add('show');
-    for (let step = 0; step < 32; step++) {
+    for (let step = 0; step < MAX_TOKENS; step++) {
       const next = sample(logits.subarray(offset, offset + V), seen, 0.75, 0.9, 1.08);
       generated.push(next);
       seen.push(next);
-      $('output').textContent = (promptText ? promptText : '') + tokenizer.decode(generated);
-      if (next === EOS || P >= 1023) break;
+      const text = tokenizer.decode(generated);
+      $('output').textContent = displayText(promptText, text);
+      const pct = Math.round(((step + 1) / MAX_TOKENS) * 100);
+      $('barFill').style.width = `${pct}%`;
+      $('status').textContent = `Genereren… ${pct}%`;
+      if (next === EOS) break;
+      if (generated.length >= MIN_TOKENS && endsSentence(text)) break;
+      if (P >= 1023) break;
+      if (generated.length >= MAX_TOKENS) break;
+      await yieldFrame();
       out = await session.run({
         input_ids: new ort.Tensor('int64', BigInt64Array.from([BigInt(next)]), [1, 1]),
         position_ids: new ort.Tensor('int64', BigInt64Array.from([BigInt(P)]), [1, 1]),
@@ -166,6 +204,23 @@ async function generate() {
       logits = out.logits.data;
       offset = (out.logits.dims[1] - 1) * V;
     }
+    let finalText = tokenizer.decode(generated).trimEnd();
+    if (!endsSentence(finalText)) {
+      let end = lastSentenceEnd(finalText);
+      if (end < 20) {
+        const nl = finalText.lastIndexOf('\n');
+        if (nl >= 20) end = nl;
+      }
+      if (end >= 20) {
+        finalText = finalText.slice(0, end).trimEnd();
+      } else {
+        const sp = finalText.lastIndexOf(' ');
+        if (sp >= 20) finalText = finalText.slice(0, sp).trimEnd() + '…';
+      }
+    }
+    $('output').textContent = displayText(promptText, finalText);
+    $('barFill').style.width = '100%';
+    $('status').textContent = '';
   } catch (err) {
     console.error(err);
     $('status').textContent = err.message;
