@@ -37,20 +37,20 @@ let busy = false;
 for (const [id, label, title] of ERAS) {
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = 'era' + (id === era ? ' active' : '');
+  b.className = 'era-tab' + (id === era ? ' active' : '');
   b.textContent = label;
   b.title = title;
+  b.dataset.era = String(id);
   b.setAttribute('role', 'radio');
   b.setAttribute('aria-checked', String(id === era));
   b.onclick = () => {
     era = id;
-    for (const el of document.querySelectorAll('.era')) {
+    for (const el of document.querySelectorAll('.era-tab')) {
       const active = Number(el.dataset.era) === id;
       el.classList.toggle('active', active);
       el.setAttribute('aria-checked', String(active));
     }
   };
-  b.dataset.era = String(id);
   $('eras').appendChild(b);
 }
 
@@ -61,7 +61,7 @@ for (const [label, id, text] of EXAMPLES) {
   b.textContent = label;
   b.onclick = () => {
     $('prompt').value = text;
-    document.querySelector(`.era[data-era="${id}"]`)?.click();
+    document.querySelector(`.era-tab[data-era="${id}"]`)?.click();
   };
   $('examples').appendChild(b);
 }
@@ -95,20 +95,20 @@ async function loadModel() {
     }
     if (offset !== MODEL_BYTES) throw new Error('modelbestand onvolledig');
     $('status').textContent = 'Model starten…';
-    const options = [];
-    if ('gpu' in navigator) options.push(['webgpu', 'wasm']);
-    options.push(['wasm']);
-    let lastError = null;
-    for (const eps of options) {
+    let eps = ['wasm'];
+    if ('gpu' in navigator) {
       try {
-        session = await ort.InferenceSession.create(bytes, { executionProviders: eps });
-        provider = eps[0];
-        break;
-      } catch (err) {
-        lastError = err;
-      }
+        const adapter = await navigator.gpu.requestAdapter();
+        if (adapter) eps = ['webgpu', 'wasm'];
+      } catch {}
     }
-    if (!session) throw lastError || new Error('geen ONNX backend');
+    try {
+      session = await ort.InferenceSession.create(bytes, { executionProviders: eps });
+      provider = eps[0];
+    } catch (err) {
+      session = await ort.InferenceSession.create(bytes, { executionProviders: ['wasm'] });
+      provider = 'wasm';
+    }
     $('barFill').style.width = '100%';
     $('status').textContent = `Model geladen (${provider}).`;
   })();
@@ -183,7 +183,7 @@ async function generate() {
     const start = performance.now();
     $('outputCard').classList.add('has-output');
     $('status').textContent = 'Bezig…';
-    for (let step = 0; step < 64; step++) {
+    for (let step = 0; step < 48; step++) {
       const next = sample(logits.subarray(offset, offset + V), seen, 0.75, 0.9, 1.08);
       generated.push(next);
       seen.push(next);
