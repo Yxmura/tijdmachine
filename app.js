@@ -77,18 +77,8 @@ async function loadModel() {
     }
     if (offset !== MODEL_BYTES) throw new Error('bestand onvolledig');
     $('status').textContent = '';
-    let eps = ['wasm'];
-    if ('gpu' in navigator) {
-      try {
-        const adapter = await navigator.gpu.requestAdapter();
-        if (adapter) eps = ['webgpu', 'wasm'];
-      } catch {}
-    }
-    try {
-      session = await ort.InferenceSession.create(bytes, { executionProviders: eps });
-    } catch (err) {
-      session = await ort.InferenceSession.create(bytes, { executionProviders: ['wasm'] });
-    }
+    // WebGPU MatMulNBits is unreliable on iOS/Brave; use WASM for correct output.
+    session = await ort.InferenceSession.create(bytes, { executionProviders: ['wasm'] });
     $('barFill').style.width = '100%';
   })();
   try {
@@ -159,7 +149,7 @@ async function generate() {
     const seen = promptIds.slice();
     const generated = [];
     $('outputCard').classList.add('show');
-    for (let step = 0; step < 48; step++) {
+    for (let step = 0; step < 32; step++) {
       const next = sample(logits.subarray(offset, offset + V), seen, 0.75, 0.9, 1.08);
       generated.push(next);
       seen.push(next);
